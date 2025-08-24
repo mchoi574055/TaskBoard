@@ -7,6 +7,13 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const DB_FILE = process.env.DB_FILE || path.join(__dirname, 'taskboard.db');
 
+// Ensure the parent directory for the database file exists (prevents SQLITE_CANTOPEN)
+try {
+  fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
+} catch (e) {
+  console.warn('Could not ensure DB directory exists:', e.message);
+}
+
 // Ensure DB exists and schema is created
 const db = new sqlite3.Database(DB_FILE);
 db.serialize(() => {
