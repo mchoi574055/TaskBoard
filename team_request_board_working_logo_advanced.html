@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Team Request Board — WORKING + Logo</title>
+<style>
+  :root{ --bg:#0f172a; --panel:#111827; --muted:#6b7280; --text:#e5e7eb; --radius:14px; --side:320px; }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:linear-gradient(180deg,#0a1224,#0b1223);color:var(--text);font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Arial}
+  .topbar{position:sticky;top:0;z-index:9;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px 16px;background:rgba(8,12,22,.85);backdrop-filter:blur(10px);border-bottom:1px solid #0f213d}
+  .brand{display:flex;gap:10px;align-items:center}
+  .brand img.logo{height:32px;width:auto;border-radius:6px}
+  .brand h1{font-size:16px;margin:0;font-weight:650}
+  .pill{border-radius:999px;padding:4px 10px;border:1px solid #26395e;background:#0f1a30;font-size:12px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  button,select,input,textarea,summary{background:#0e1a30;color:var(--text);border:1px solid #20304f;border-radius:10px;padding:8px 10px;font-size:13px}
+  input,select,textarea{width:100%;max-width:100%}
+  textarea{resize:vertical}
+  button{cursor:pointer;transition:transform .04s ease,background .2s ease}
+  button:hover,summary:hover{background:#15213a}
+  summary{cursor:pointer;list-style:none}
+  .btn-primary{background:linear-gradient(180deg,#1c2b4b,#12203b);border-color:#2c416b}
+  .btn-danger{background:linear-gradient(180deg,#2a1620,#3a0f1a);border-color:#5b1a2e}
+  .layout{display:grid;grid-template-columns:var(--side) 6px 1fr;gap:14px;padding:16px}
+  .panel{background:rgba(15,25,45,.7);border:1px solid #15284e;border-radius:var(--radius);padding:12px}
+  .columns{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(260px,1fr);gap:12px;overflow-x:auto;padding-bottom:12px}
+  .col{background:rgba(10,18,34,.8);border:1px dashed #22365f;border-radius:var(--radius);padding:10px;display:flex;flex-direction:column;min-height:70vh}
+  .col-header{display:flex;justify-content:space-between;align-items:center;margin:4px 4px 8px}
+  .col-count{opacity:.7;font-size:12px}
+  .dropzone{flex:1;display:flex;flex-direction:column;gap:10px;min-height:40px}
+  .card{background:linear-gradient(180deg,#0d1830,#0b1427);border:1px solid #1f335a;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+  .card.dragging{opacity:.5}
+  .title{font-weight:650}
+  .meta{display:flex;flex-wrap:wrap;gap:6px}
+  .priority{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid #2a3d63}
+  .P0{background:#2a0f16;border-color:#5c1d2f;color:#ffc9c9}
+  .P1{background:#33200d;border-color:#5b3a1a;color:#ffe5b4}
+  .P2{background:#0d2a1a;border-color:#1f5b3a;color:#c9ffe1}
+  .P3{background:#102131;border-color:#1f3f6b;color:#c9ddff}
+  .assignee{margin-left:auto;opacity:.85}
+  .sidebar{position:sticky;top:66px;max-height:calc(100vh - 82px);overflow-y:auto;overflow-x:hidden}
+  .field{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+  .row{display:flex;gap:8px}
+  .row>.field{flex:1}
+  .list{display:flex;flex-direction:column;gap:8px}
+  .sep{height:1px;margin:10px 0;background:#1a2b4f}
+  .muted{color:var(--muted)}
+  .kbd{padding:2px 6px;border:1px solid #2a3d63;border-bottom-width:2px;border-radius:6px;background:#0e1a30;font-size:12px}
+  /* Resizer */
+  .resizer{align-self:stretch;background:#0b1427;border:1px solid #1f335a;border-radius:10px;cursor:col-resize;position:relative}
+  .resizer:after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:3px;height:38px;border-radius:3px;background:#203a6b}
+  .resizer.active{background:#10223f}
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <img src="Logo dark.JPG" alt="Logo" class="logo" />
+      <h1>Team Request Board — Demo</h1>
+      <span class="pill" id="statBadge">0 open</span>
+    </div>
+    <div class="toolbar">
+      <input id="q" placeholder="Search ( / to focus )" style="min-width:260px" />
+      <select id="filterSide"><option value="">All Sides</option><option>User App (Mobile)</option><option>Admin Web</option><option>API / Integration</option></select>
+      <select id="filterPriority"><option value="">All Priorities</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select>
+      <select id="filterAssignee"><option value="">Anyone</option></select>
+      <select id="sortBy"><option value="rank">Sort: Column</option><option value="priority">Priority →</option><option value="score">RICE Score →</option><option value="due">Due Date →</option></select>
+      <button class="btn-primary" id="btnNew">+ New</button>
+      <button class="btn-danger" id="btnResetSeed">Reset Demo Data</button>
+      <details>
+        <summary>Advanced ▾</summary>
+        <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+          <button id="btnExportJSON">Export JSON</button>
+          <button id="btnImportJSON">Import JSON</button>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside class="panel sidebar">
+      <details open>
+        <summary><strong>How to test</strong></summary>
+        <div class="muted" style="margin-top:8px">
+          <ul>
+            <li>Drag cards between columns to reprioritize / update status.</li>
+            <li>Click a card to edit details on the left.</li>
+            <li>Resize the editor sidebar by dragging the vertical handle. Double‑click to reset.</li>
+            <li>Try filters, search <span class="kbd">/</span>, and sorts (Priority, RICE, Due).</li>
+            <li>Use <span class="kbd">Advanced ▾</span> to backup/restore JSON if needed.</li>
+          </ul>
+        </div>
+      </details>
+      <div class="sep"></div>
+
+      <h3>Selected Task</h3>
+      <div id="editor" class="list muted">Click a card to edit.</div>
+
+      <div class="sep"></div>
+      <h3>Stats</h3>
+      <div id="stats" class="list muted"></div>
+    </aside>
+
+    <div class="resizer" id="resizer" title="Drag to resize editor; double‑click to reset"></div>
+
+    <main class="panel">
+      <div id="columns" class="columns"></div>
+    </main>
+  </div>
+
+  <!-- Demo Seed Data -->
+  <script id="seed" type="application/json">{
+    "columns":[
+      {"id":"backlog","name":"Backlog"},
+      {"id":"ready","name":"Ready"},
+      {"id":"inprogress","name":"In Progress"},
+      {"id":"blocked","name":"Blocked"},
+      {"id":"qa","name":"QA"},
+      {"id":"done","name":"Done"}
+    ],
+    "order":{
+      "backlog":[],
+      "ready":[],
+      "inprogress":[],
+      "blocked":[],
+      "qa":[],
+      "done":[]
+    },
+    "tasks":{}
+  }</script>
+
+<script>
+const $ = s=>document.querySelector(s);
+const $$ = s=>Array.from(document.querySelectorAll(s));
+const uid = ()=>'t-'+Math.random().toString(36).slice(2,9);
+const PRIORITY_RANK = {P0:0,P1:1,P2:2,P3:3};
+const Board = {
+  data:null, selectedId:null,
+  get tasks(){return this.data.tasks}, get columns(){return this.data.columns}, get order(){return this.data.order},
+  bump(){ try{ localStorage.setItem('demoKanban', JSON.stringify(this.data)); }catch(e){}; saveToServer(this.data); render(); }
+};
+
+(function init(){
+  // Restore sidebar width
+  const savedW = +localStorage.getItem('demoSideW') || 320;
+  document.documentElement.style.setProperty('--side', Math.max(240, Math.min(savedW, 640))+'px');
+
+  const local = localStorage.getItem('demoKanban');
+  if(local){ try{ Board.data=JSON.parse(local) }catch(e){} }
+  if(!Board.data){ Board.data = JSON.parse($('#seed').textContent); }
+  // Try to hydrate from server if available
+  try{
+    fetch('/api/board').then(r=> r.ok ? r.json() : null).then(d=>{
+      if(d){ Board.data = d; sanitize(); render(); }
+    }).catch(()=>{});
+  }catch(e){}
+  setupResizer();
+  sanitize(); render();
+})();
+
+function setupResizer(){
+  const grip = $('#resizer');
+  if(!grip) return;
+  let dragging=false; let startX=0; let startW=0;
+  const onMove = (e)=>{
+    if(!dragging) return;
+    const dx = e.clientX - startX;
+    let w = Math.round(startW + dx);
+    w = Math.max(240, Math.min(w, 640));
+    document.documentElement.style.setProperty('--side', w+'px');
+  };
+  const onUp = ()=>{
+    if(!dragging) return;
+    dragging=false; grip.classList.remove('active');
+    const w = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--side'));
+    localStorage.setItem('demoSideW', w);
+    window.removeEventListener('mousemove', onMove);
+    window.removeEventListener('mouseup', onUp);
+  };
+  grip.addEventListener('mousedown', (e)=>{
+    dragging=true; grip.classList.add('active'); startX = e.clientX; startW = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--side'));
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  });
+  grip.addEventListener('dblclick', ()=>{
+    document.documentElement.style.setProperty('--side','320px');
+    localStorage.setItem('demoSideW', 320);
+  });
+}
+
+function sanitize(){
+  const colIds = new Set(Board.columns.map(c=>c.id));
+  for(const c of Board.columns){ if(!Board.order[c.id]) Board.order[c.id]=[]; }
+  for(const col in Board.order){ if(!colIds.has(col)) delete Board.order[col]; }
+  const seen=new Set();
+  for(const col in Board.order){ Board.order[col]=Board.order[col].filter(id=>Board.tasks[id]); Board.order[col].forEach(id=>seen.add(id)); }
+  for(const id in Board.tasks){ if(!seen.has(id)){ (Board.order.backlog||[]).push(id);} }
+  for(const col in Board.order){ for(const id of Board.order[col]){ if(Board.tasks[id]) Board.tasks[id].status=col; } }
+}
+
+function render(){ renderFilters(); renderColumns(); renderEditor(); renderStats(); updateCounts(); }
+
+function renderFilters(){
+  const names = new Set(Object.values(Board.tasks).map(t=>t.assignee).filter(Boolean));
+  $('#filterAssignee').innerHTML = '<option value="">Anyone</option>' + Array.from(names).sort().map(n=>`<option>${esc(n)}</option>`).join('');
+  const open = Object.values(Board.tasks).filter(t=>t.status!=='done').length;
+  $('#statBadge').textContent = `${open} open`;
+}
+
+function renderColumns(){
+  const wrap=$('#columns'); wrap.innerHTML='';
+  const filters=currentFilters();
+  for(const col of Board.columns){
+    const el=document.createElement('section'); el.className='col'; el.dataset.col=col.id;
+    el.innerHTML=`<div class="col-header"><div>${esc(col.name)}</div><div class="col-count" id="count-${col.id}"></div></div><div class="dropzone" data-col="${col.id}"></div>`;
+    wrap.appendChild(el);
+    const dz=el.querySelector('.dropzone');
+    dz.addEventListener('dragover',e=>{e.preventDefault(); dz.style.background='#0e1a30'});
+    dz.addEventListener('dragleave',()=>dz.style.background='');
+    dz.addEventListener('drop',e=>{ e.preventDefault(); dz.style.background=''; const id=e.dataTransfer.getData('text/plain'); moveTaskTo(id,col.id); });
+
+    let ids = Board.order[col.id]? [...Board.order[col.id]]:[];
+    const mode=$('#sortBy').value;
+    if(mode==='priority') ids.sort((a,b)=> (PRIORITY_RANK[Board.tasks[a].priority||'P3']) - (PRIORITY_RANK[Board.tasks[b].priority||'P3']));
+    if(mode==='score') ids.sort((a,b)=> rice(Board.tasks[b]) - rice(Board.tasks[a]));
+    if(mode==='due') ids.sort((a,b)=> (new Date(Board.tasks[a].due||'9999-12-31')) - (new Date(Board.tasks[b].due||'9999-12-31')));
+
+    ids = ids.filter(id=>match(Board.tasks[id], filters));
+    ids.forEach(id=> dz.appendChild(renderCard(Board.tasks[id])));
+  }
+}
+
+function renderCard(t){
+  const card=document.createElement('article'); card.className='card'; card.draggable=true; card.dataset.id=t.id;
+  card.addEventListener('dragstart',e=>{ card.classList.add('dragging'); e.dataTransfer.setData('text/plain',t.id); });
+  card.addEventListener('dragend',()=> card.classList.remove('dragging'));
+  const tags=(t.tags||[]).map(tag=>`<span class="pill">#${esc(tag)}</span>`).join(' ');
+  const pri=t.priority||'P3'; const assignee=t.assignee? `<span class="assignee">👤 ${esc(t.assignee)}</span>`:'';
+  const req=t.reporter? `<span class="pill" title="Requested By">🙋 ${esc(t.reporter)}</span>`:'';
+  const due=t.due? `<span class="pill">Due ${new Date(t.due).toLocaleDateString()}</span>`:'';
+  card.innerHTML=`
+    <div class="row" style="align-items:center">
+      <div class="title" style="flex:1">${esc(t.title||'Untitled')}</div>
+      <span class="priority ${pri}">${pri}</span>
+    </div>
+    <div class="meta">
+      <span class="pill">${esc(t.side||'')}</span>
+      ${t.urgency? `<span class="pill">${esc(t.urgency)}</span>`:''}
+      ${due}
+      <span class="pill" title="RICE score">RICE ${Math.round(rice(t))}</span>
+      ${req}
+      ${assignee}
+    </div>
+    ${tags? `<div class="muted">${tags}</div>`:''}
+  `;
+  card.addEventListener('click',()=>{ Board.selectedId=t.id; renderEditor(); });
+  return card;
+}
+
+function renderEditor(){
+  const box=$('#editor'); const t=Board.tasks[Board.selectedId];
+  if(!t){ box.innerHTML='Click a card to edit.'; return; }
+  const f=(label,inner)=>`<div class="field"><label>${label}</label>${inner}</div>`;
+  const colSel=Board.columns.map(c=>`<option value="${c.id}" ${t.status===c.id?'selected':''}>${esc(c.name)}</option>`).join('');
+  box.innerHTML=`
+    ${f('Title', `<input id="eTitle" value="${escAttr(t.title||'')}" />`)}
+    ${f('Description', `<textarea id="eDesc" rows="5">${esc(t.description||'')}</textarea>`)}
+    <div class="row">
+      ${f('Side', `<select id="eSide"><option>User App (Mobile)</option><option>Admin Web</option><option>API / Integration</option></select>`)}
+      ${f('Category', `<select id="eCat"><option>Feature</option><option>Bug</option><option>Change</option><option>Design</option><option>Ops</option></select>`)}
+    </div>
+    <div class="row">
+      ${f('Priority', `<select id="ePri"><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select>`)}
+      ${f('Urgency', `<select id="eUrg"><option></option><option>ASAP</option><option>This Week</option><option>Next Sprint</option><option>Backlog</option></select>`)}
+      ${f('Status (Column)', `<select id="eStatus">${colSel}</select>`)}
+    </div>
+    <div class="row">
+      ${f('Assignee', `<input id="eAsn" value="${escAttr(t.assignee||'')}" />`)}
+      ${f('Requested By', `<input id="eRep" value="${escAttr(t.reporter||'')}" placeholder="Who asked for this?" />`)}
+      ${f('Due', `<input id="eDue" type="date" value="${escAttr(t.due||'')}" />`)}
+    </div>
+    ${f('Tags (comma / #)', `<input id="eTags" value="${escAttr((t.tags||[]).join(', '))}" placeholder="#gps, #login" />`)}
+    <div class="row" style="gap:8px">
+      ${f('R (Reach)', `<input id="eReach" type="number" step="1" value="${t.reach??0}" />`)}
+      ${f('I (Impact 0‑3)', `<input id="eImpact" type="number" step="0.1" value="${t.impact??1}" />`)}
+      ${f('C (Conf 0‑1)', `<input id="eConf" type="number" step="0.05" value="${t.confidence??0.8}" />`)}
+      ${f('E (Effort wks)', `<input id="eEffort" type="number" step="0.1" value="${t.effort??1}" />`)}
+    </div>
+    <div class="row" style="gap:8px">
+      <button class="btn-primary" id="saveTask">Save</button>
+      <button id="dupTask">Duplicate</button>
+      <button class="btn-danger" id="delTask">Delete</button>
+      <div class="muted">RICE: <strong>${Math.round(rice(t))}</strong></div>
+    </div>
+  `;
+  $('#eSide').value=t.side||'User App (Mobile)'; $('#eCat').value=t.category||'Feature'; $('#ePri').value=t.priority||'P3'; $('#eUrg').value=t.urgency||'';
+  $('#saveTask').onclick=()=>{ t.title=$('#eTitle').value.trim()||'Untitled'; t.description=$('#eDesc').value.trim(); t.side=$('#eSide').value; t.category=$('#eCat').value; t.priority=$('#ePri').value; t.urgency=$('#eUrg').value; t.assignee=$('#eAsn').value.trim(); t.reporter=$('#eRep').value.trim(); t.due=$('#eDue').value; t.tags=$('#eTags').value.split(/[,#]/).map(s=>s.trim()).filter(Boolean); t.reach=+$('#eReach').value||0; t.impact=+$('#eImpact').value||0; t.confidence=+$('#eConf').value||0; t.effort=+$('#eEffort').value||1; const newCol=$('#eStatus').value; if(t.status!==newCol){ moveTaskTo(t.id,newCol,true);} Board.bump(); };
+  $('#dupTask').onclick=()=>{ const copy=JSON.parse(JSON.stringify(t)); copy.id=uid(); copy.title+=' (copy)'; Board.tasks[copy.id]=copy; (Board.order[copy.status] ||= []).splice((Board.order[copy.status]||[]).indexOf(t.id)+1,0,copy.id); Board.selectedId=copy.id; Board.bump(); };
+  $('#delTask').onclick=()=>{ if(confirm('Delete this task?')){ delete Board.tasks[t.id]; for(const col in Board.order){ Board.order[col]=(Board.order[col]||[]).filter(x=>x!==t.id);} Board.selectedId=null; Board.bump(); } };
+}
+
+function rice(t){ const E=t.effort||1; return E>0? ((t.reach||0)*(t.impact||0)*(t.confidence||0))/E : 0; }
+function moveTaskTo(id,colId,silent){ const t=Board.tasks[id]; if(!t) return; for(const c in Board.order){ const i=(Board.order[c]||[]).indexOf(id); if(i>=0){ Board.order[c].splice(i,1); break; } } (Board.order[colId] ||= []).push(id); t.status=colId; if(!silent) Board.bump(); else render(); }
+function updateCounts(){ for(const col of Board.columns){ const el=$('#count-'+col.id); if(el) el.textContent=(Board.order[col.id]||[]).length+' items'; } }
+
+function currentFilters(){ return { q:$('#q').value.trim().toLowerCase(), side:$('#filterSide').value, pri:$('#filterPriority').value, asn:$('#filterAssignee').value }; }
+function match(t,f){ if(f.side && (t.side||'')!==f.side) return false; if(f.pri && (t.priority||'')!==f.pri) return false; if(f.asn && (t.assignee||'')!==f.asn) return false; if(f.q){ const hay=[t.title,t.description,(t.assignee||''),(t.reporter||''),(t.side||''),(t.category||''),(t.urgency||''),(t.tags||[]).join(' ')].join(' ').toLowerCase(); if(!hay.includes(f.q)) return false; } return true; }
+
+$('#q').addEventListener('input',render); $('#filterSide').addEventListener('change',render); $('#filterPriority').addEventListener('change',render); $('#filterAssignee').addEventListener('change',render); $('#sortBy').addEventListener('change',render);
+
+document.getElementById('btnNew').onclick=()=>{ const id=uid(); const t=Board.tasks[id]={id,title:'New request',side:'User App (Mobile)',category:'Feature',priority:'P2',urgency:'',assignee:'',reporter:'',status:Board.columns[0].id,due:'',tags:[],reach:0,impact:1,confidence:0.8,effort:1,description:''}; (Board.order[t.status] ||= []).unshift(id); Board.selectedId=id; Board.bump(); };
+
+document.getElementById('btnResetSeed').onclick=()=>{ if(confirm('Reset demo data?')){ localStorage.removeItem('demoKanban'); Board.data=JSON.parse($('#seed').textContent); sanitize(); Board.selectedId=null; Board.bump(); } };
+
+document.getElementById('btnExportJSON').onclick=()=>{ const blob=new Blob([JSON.stringify(Board.data,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='demo-board.json'; a.click(); URL.revokeObjectURL(a.href); };
+
+document.getElementById('btnImportJSON').onclick=()=>{ const inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json'; inp.onchange=async()=>{ const f=inp.files[0]; if(!f) return; if(!confirm('Import will replace the current board. Continue?')) return; const t=await f.text(); try{ Board.data=JSON.parse(t); sanitize(); Board.selectedId=null; Board.bump(); }catch(e){ alert('Invalid JSON: '+e.message); } }; inp.click(); };
+
+window.addEventListener('keydown', e=>{
+  const tag = (e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '');
+  const inField = ['input','textarea','select'].includes(tag) || (e.target && e.target.isContentEditable);
+  if(inField) return; // ignore when typing in fields
+
+  if(e.key === '/'){
+    e.preventDefault(); $('#q').focus(); return;
+  }
+  if(e.key === 'n' || e.key === 'N'){
+    e.preventDefault(); document.getElementById('btnNew').click(); return;
+  }
+});
+
+function renderStats(){ const s=$('#stats'); const total=Object.keys(Board.tasks).length; const pCount={P0:0,P1:0,P2:0,P3:0}; const bySide={}; for(const t of Object.values(Board.tasks)){ pCount[t.priority||'P3']++; bySide[t.side||'Other']=(bySide[t.side||'Other']||0)+1; } const wip=(Board.order['inprogress']||[]).length; const blocked=(Board.order['blocked']||[]).length; const soon=Object.values(Board.tasks).filter(t=> t.due && (new Date(t.due)-new Date())<1000*60*60*24*7).length; s.innerHTML = `
+  <div>Total: <strong>${total}</strong> • WIP: <strong>${wip}</strong> • Blocked: <strong>${blocked}</strong> • Due &lt; 7d: <strong>${soon}</strong></div>
+  <div class="muted">Priorities — P0: ${pCount.P0}, P1: ${pCount.P1}, P2: ${pCount.P2}, P3: ${pCount.P3}</div>
+  <div class="muted">Sides — ${Object.entries(bySide).map(([k,v])=>`${esc(k)}: ${v}`).join(' • ')}</div>`; }
+
+function esc(s){ return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function escAttr(s){ return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c])); }
+async function saveToServer(data){
+  try{
+    await fetch('/api/board', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(data)
+    });
+  }catch(e){}
+}
+</script>
+</body>
+</html>

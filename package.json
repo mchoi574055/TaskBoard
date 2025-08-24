@@ -1,0 +1,17 @@
+{
+  "name": "taskboard",
+  "version": "1.0.0",
+  "description": "Team Request Board with Express + SQLite backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.19.2",
+    "sqlite3": "^5.1.7"
+  }
+}
+
+
